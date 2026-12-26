@@ -41,6 +41,7 @@ SCAN_RETRY_MAX_SECONDS = 120
 # Minimum spacing between GraphQL page fetches: if a request already took >= this many
 # seconds, do not add an extra delay; otherwise sleep only the remainder.
 SCAN_PAGE_REQUEST_DELAY_SECONDS = 2
+NATION_SCAN_INTERVAL_SECONDS = 15 * 60
 
 
 async def _sleep_remaining_page_delay(fetch_started_monotonic: float) -> None:
@@ -797,7 +798,10 @@ async def periodic_full_nation_scan(interval_hours: int = 6) -> None:
         await asyncio.sleep(interval_hours * 3600)
 
 async def nation_scanner():
-    logger.info("[nation-scan] scheduler started")
+    logger.info(
+        "[nation-scan] scheduler started interval_seconds=%s",
+        NATION_SCAN_INTERVAL_SECONDS,
+    )
     while True:
         try:
             await _run_nation_scan(min_score=15, vmode=False, prune=False, metadata_key='last_fetched')
@@ -808,6 +812,8 @@ async def nation_scanner():
                 SCAN_NATION_FAILURE_BACKOFF_SECONDS,
             )
             await asyncio.sleep(SCAN_NATION_FAILURE_BACKOFF_SECONDS)
+        else:
+            await asyncio.sleep(NATION_SCAN_INTERVAL_SECONDS)
 
 
 def _record_metadata(conn: sqlite3.Connection, key: str) -> None:
