@@ -34,7 +34,7 @@ services:
     mem_limit: 1536m
     memswap_limit: 1536m
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:5000/api/health').read()"]
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:5000/api/health').read(); from database.mongo import get_sync_db; db = get_sync_db(); assert db is not None; db.command('ping')"]
       interval: 30s
       timeout: 5s
       retries: 3
