@@ -76,13 +76,14 @@ class Config:
     # MongoDB settings. A blank MONGO_URI= means "not configured" (pymongo rejects "").
     MONGO_URI: Optional[str] = (os.getenv("MONGO_URI") or "").strip() or None
     MONGO_DB: str = os.getenv("MONGO_DB", "main")
+    MONGO_MAX_POOL_SIZE: int = _int_env("MONGO_MAX_POOL_SIZE", 10, min_v=1, max_v=100)
 
     # Server settings
     HOST: str = "0.0.0.0"
     PORT: int = 5000
-    WAITRESS_THREADS: int = _int_env("WAITRESS_THREADS", 8, min_v=1, max_v=256)
+    WAITRESS_THREADS: int = _int_env("WAITRESS_THREADS", 2, min_v=1, max_v=256)
     WAITRESS_CONNECTION_LIMIT: int = _int_env(
-        "WAITRESS_CONNECTION_LIMIT", 200, min_v=1, max_v=100_000
+        "WAITRESS_CONNECTION_LIMIT", 64, min_v=1, max_v=100_000
     )
     WAITRESS_CHANNEL_TIMEOUT: int = _int_env("WAITRESS_CHANNEL_TIMEOUT", 30, min_v=1, max_v=3600)
 

@@ -14,7 +14,11 @@ from core.config import Config
 # production checks (SECRET_KEY), which the bot and scanner don't use and must not
 # crash on at import time.
 _config = Config
-_client = motor.motor_asyncio.AsyncIOMotorClient(_config.MONGO_URI, serverSelectionTimeoutMS=5000)
+_client = motor.motor_asyncio.AsyncIOMotorClient(
+    _config.MONGO_URI,
+    serverSelectionTimeoutMS=5000,
+    maxPoolSize=_config.MONGO_MAX_POOL_SIZE,
+)
 _db: AgnosticDatabase = _client[_config.MONGO_DB]
 _sync_client: Optional[MongoClient] = None
 _sync_db: Optional[SyncDatabase] = None
@@ -31,7 +35,11 @@ def get_sync_db() -> Optional[SyncDatabase]:
     if _config.MONGO_URI is None:
         return None
     if _sync_client is None:
-        _sync_client = MongoClient(_config.MONGO_URI, serverSelectionTimeoutMS=5000)
+        _sync_client = MongoClient(
+            _config.MONGO_URI,
+            serverSelectionTimeoutMS=5000,
+            maxPoolSize=_config.MONGO_MAX_POOL_SIZE,
+        )
         _sync_db = _sync_client[_config.MONGO_DB]
     return _sync_db
 

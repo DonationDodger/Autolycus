@@ -38,5 +38,8 @@ export default defineConfig(({ mode }) => {
         ? { usePolling: true, interval: 300 }
         : undefined,
     },
+    build: {
+      reportCompressedSize: false,
+    },
   };
 });

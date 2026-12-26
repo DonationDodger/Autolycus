@@ -1,0 +1,114 @@
+services:
+  api:
+    image: autolycus-python:lightweight
+    build:
+      context: .
+      dockerfile: Dockerfile.python
+    command: python -m api.app
+    env_file: .env
+    environment:
+      WAITRESS_THREADS: ${WAITRESS_THREADS:-2}
+      WAITRESS_CONNECTION_LIMIT: ${WAITRESS_CONNECTION_LIMIT:-64}
+      AUTOLYCUS_WEB_BASE_URL: ${AUTOLYCUS_WEB_BASE_URL:-http://localhost:8080}
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    restart: unless-stopped
+    mem_limit: 224m
+    memswap_limit: 224m
+    cpus: 0.75
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request as u; u.urlopen('http://localhost:5000/api/health').read()"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  bot:
+    image: autolycus-python:lightweight
+    command: python -m bot
+    env_file: .env
+    environment:
+      AUTOLYCUS_WEB_BASE_URL: ${AUTOLYCUS_WEB_BASE_URL:-http://localhost:8080}
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    restart: unless-stopped
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.50
+    depends_on:
+      api:
+        condition: service_healthy
+
+  scanner:
+    image: autolycus-python:lightweight
+    command: python scanner.py
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    restart: unless-stopped
+    mem_limit: 160m
+    memswap_limit: 160m
+    cpus: 0.25
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-}
+        VITE_AUTH_TOKEN_API_KEY: ${VITE_AUTH_TOKEN_API_KEY:-}
+        VITE_SITE_ORIGIN: ${VITE_SITE_ORIGIN:-${AUTOLYCUS_WEB_BASE_URL:-}}
+    ports:
+      - "127.0.0.1:8080:80"
+    restart: unless-stopped
+    mem_limit: 40m
+    memswap_limit: 40m
+    cpus: 0.20
+    depends_on:
+      api:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2.11-alpine
+    profiles: ["prod"]
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    mem_limit: 64m
+    memswap_limit: 64m
+    cpus: 0.15
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.10.7
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    mem_limit: 48m
+    memswap_limit: 48m
+    cpus: 0.15
+
+volumes:
+  caddy_data: {}
+  caddy_config: {}

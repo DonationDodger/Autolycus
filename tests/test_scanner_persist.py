@@ -63,6 +63,28 @@ def _war(war_id, att, dfn, date, turns, **fields):
     return {"id": war_id, "attid": att, "defid": dfn, "date": date, "turnsleft": turns, **fields}
 
 
+def test_nation_scanner_waits_after_a_successful_scan(scanner, monkeypatch):
+    intervals = []
+
+    async def scan(**kwargs):
+        return None
+
+    class StopLoop(Exception):
+        pass
+
+    async def stop_after_sleep(seconds):
+        intervals.append(seconds)
+        raise StopLoop
+
+    monkeypatch.setattr(scanner, "_run_nation_scan", scan)
+    monkeypatch.setattr(scanner.asyncio, "sleep", stop_after_sleep)
+
+    with pytest.raises(StopLoop):
+        asyncio.run(scanner.nation_scanner())
+
+    assert intervals == [scanner.NATION_SCAN_INTERVAL_SECONDS]
+
+
 def _scanned(nation_id=7, wars=None, **fields):
     row = {
         "id": str(nation_id),

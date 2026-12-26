@@ -107,6 +107,10 @@ npm run dev
 
 ## Production Docker deployment (Oracle Linux)
 
+For a smaller production footprint, see [the lightweight VPS deployment guide](DEPLOYMENT_LIGHTWEIGHT.md)
+and `docker-compose.lightweight.yml`. It keeps all application features while omitting the local
+Redis container and applying per-service resource limits.
+
 This project ships with a production-ready Docker setup that runs:
 
 - Flask API (Waitress)
@@ -270,8 +274,8 @@ VAPID_PRIVATE_KEY=
 VAPID_SUBJECT=mailto:you@your-domain.com
 
 # Optional tuning
-WAITRESS_THREADS=8
-WAITRESS_CONNECTION_LIMIT=200
+WAITRESS_THREADS=2
+WAITRESS_CONNECTION_LIMIT=64
 WAITRESS_CHANNEL_TIMEOUT=30
 
 # Frontend (build-time)
@@ -302,7 +306,7 @@ Notes:
 
 - `SECRET_KEY` must be set in production, otherwise tokens invalidate on restart.
 - Docker Compose reads `.env.example` style uppercase keys (for example `MONGO_URI`, `MONGO_DB`, `BOT_TOKEN`).
-- Docker images install Python deps from `requirements.txt` at the repo root. After changing dependencies in `pyproject.toml`, run `uv lock` and `uv export --format requirements-txt --no-dev --no-emit-project --no-hashes -o requirements.txt` before building.
+- Docker images install Python dependencies from `pyproject.toml` and `uv.lock`. After changing dependencies, run `uv lock` before building.
 
 ### 4) Build and start the stack
 

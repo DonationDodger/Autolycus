@@ -20,10 +20,8 @@ dependencies = [
   "aiohttp==3.14.5",
   "requests>=2.33.0",
   "python-dotenv==1.2.2",
-  "aiofiles==25.1.0",
   "aiocache[redis]==0.12.3",
   "py-cord==2.8.1",
-  "watchfiles==1.1.1",
   "xkcdpass==1.30.0",
   "pywebpush==2.5.0",
 ]
